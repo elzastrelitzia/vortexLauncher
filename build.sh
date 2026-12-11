@@ -27,10 +27,18 @@ build_platform() {
   "$PB_COMPILER" -o "$BUILD/$out" "$BUILD/vortex_$platform.pb"
 }
 
-case "${1:-all}" in
-  windows|all) build_platform windows vortex_windows ;;
-  linux|all)   build_platform linux   vortex_linux   ;;
-  macos|all)   build_platform macos   vortex_macos   ;;
-esac
+target="${1:-all}"
+
+if [ "$target" = "windows" ] || [ "$target" = "all" ]; then
+  build_platform windows vortex_windows
+fi
+
+if [ "$target" = "linux" ] || [ "$target" = "all" ]; then
+  build_platform linux vortex_linux
+fi
+
+if [ "$target" = "macos" ] || [ "$target" = "all" ]; then
+  build_platform macos vortex_macos
+fi
 
 echo "Done. Executables in $BUILD/"
