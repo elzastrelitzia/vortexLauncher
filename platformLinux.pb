@@ -22,6 +22,7 @@ Global.i progressBar, filesLeft, progressWindow, downloadingClientTextGadget
 Global.i versionsDownloadGadget, downloadVersionButton
 Global.i forceDownloadMissingLibraries
 Global.s versionsManifestString
+Global.s wrapperCmd
 
 Define *FileBuffer
 Define.i javaProgram
@@ -38,6 +39,9 @@ Define.s uuid, jvmArguments, logConfId, logConfUrl, logConfArgument
 
 Define.i downloadMissingLibraries, jsonArgumentsMember, jsonArgumentsModernMember, jsonInheritsFromMember
 Define.i downloadMissingLibrariesGadget, downloadThreadsGadget, asyncDownloadGadget, saveSettingsButton, useCustomJavaGadget, useCustomParamsGadget, keepLauncherOpenGadget
+Define.i wrapperGadget
+Define.i wrapperTextGadget
+Define.s wrapperPath, wrapperArgs
 Define.i i
 
 Define.s playerNameDefault = "PlayerName", ramAmountDefault = "2500"
@@ -53,6 +57,7 @@ Define.i useCustomParamsDefault = 0
 Define.i keepLauncherOpenDefault = 0
 Global.i useCustomJavaDefault = 0
 Global.s javaBinaryPathDefault = DEFAULT_JAVA
+Global.s wrapperDefault = ""
 
 Define.s launcherVersion = "1.1.20"
 Define.s launcherDeveloper = "Kron4ek"
@@ -352,7 +357,17 @@ If OpenWindow(0, #PB_Ignore, #PB_Ignore, windowWidth, windowHeight, "Vortex Mine
                     fullLaunchString = ReplaceString(fullLaunchString, Chr(34) + "-Dminecraft.launcher.brand=${launcher_name}" + Chr(34), "")
                     fullLaunchString = ReplaceString(fullLaunchString, Chr(34) + "-Dminecraft.launcher.version=${launcher_version}" + Chr(34), "")
 
-                    RunProgram(javaBinaryPath, fullLaunchString, workingDirectory)
+                    wrapperCmd = Trim(ReadPreferenceString("LaunchWrapper", wrapperDefault))
+                    If wrapperCmd <> ""
+                      wrapperPath = StringField(wrapperCmd, 1, " ")
+                      wrapperArgs = Mid(wrapperCmd, Len(wrapperPath) + 2)
+                      If Right(wrapperArgs, 2) <> "--"
+                        wrapperArgs = wrapperArgs + " --"
+                      EndIf
+                      RunProgram(wrapperPath, wrapperArgs + " " + Chr(34) + javaBinaryPath + Chr(34) + " " + fullLaunchString, workingDirectory)
+                    Else
+                      RunProgram(javaBinaryPath, fullLaunchString, workingDirectory)
+                    EndIf
 
                     saveLaunchString = ReadPreferenceInteger("SaveLaunchString", saveLaunchStringDefault)
                     If saveLaunchString
@@ -495,46 +510,50 @@ If OpenWindow(0, #PB_Ignore, #PB_Ignore, windowWidth, windowHeight, "Vortex Mine
         Case settingsButton
           DisableGadget(settingsButton, 1)
 
-          If OpenWindow(3, #PB_Ignore, #PB_Ignore, 335, 255, "Vortex Launcher Settings")
+          If OpenWindow(3, #PB_Ignore, #PB_Ignore, 335, 300, "Vortex Launcher Settings")
               argsTextGadget = TextGadget(#PB_Any, 5, 5, 80, 30, "Launch parameters:")
               argsGadget = StringGadget(#PB_Any, 70, 5, 260, 25, ReadPreferenceString("LaunchArguments", customLaunchArgumentsDefault))
               GadgetToolTip(argsGadget, "These parameters will be used to launch Minecraft")
 
-              javaBinaryPathTextGadget = TextGadget(#PB_Any, 5, 35, 80, 30, "Custom Java path:")
-              javaPathGadget = StringGadget(#PB_Any, 70, 35, 260, 25, ReadPreferenceString("JavaPath", javaBinaryPathDefault))
+              wrapperTextGadget = TextGadget(#PB_Any, 5, 35, 60, 25, "Wrapper:")
+              wrapperGadget = StringGadget(#PB_Any, 70, 35, 260, 25, ReadPreferenceString("LaunchWrapper", wrapperDefault))
+              GadgetToolTip(wrapperGadget, "Wrapper command (e.g. gamescope -W 1920 -H 1080 --)")
+
+              javaBinaryPathTextGadget = TextGadget(#PB_Any, 5, 65, 80, 30, "Custom Java path:")
+              javaPathGadget = StringGadget(#PB_Any, 70, 65, 260, 25, ReadPreferenceString("JavaPath", javaBinaryPathDefault))
               GadgetToolTip(javaPathGadget, "Absolute path to Java executable")
 
-              downloadThreadsTextGadget = TextGadget(#PB_Any, 5, 65, 80, 30, "Download threads:")
-              downloadThreadsGadget = StringGadget(#PB_Any, 70, 65, 260, 25, ReadPreferenceString("DownloadThreads", Str(downloadThreadsAmountDefault)), #PB_String_Numeric)
+              downloadThreadsTextGadget = TextGadget(#PB_Any, 5, 95, 80, 30, "Download threads:")
+              downloadThreadsGadget = StringGadget(#PB_Any, 70, 95, 260, 25, ReadPreferenceString("DownloadThreads", Str(downloadThreadsAmountDefault)), #PB_String_Numeric)
               GadgetToolTip(downloadThreadsGadget, "Higher numbers may speedup downloads on fast internet connection (works only with multi-threads downloads)")
               SetGadgetAttribute(downloadThreadsGadget, #PB_String_MaximumLength, 3)
 
-              CheckBoxGadget(311, 5, 95, 300, 20, "Fast multithreaded downloading")
+              CheckBoxGadget(311, 5, 125, 300, 20, "Fast multithreaded downloading")
               asyncDownloadGadget = 311
               SetGadgetState(asyncDownloadGadget, ReadPreferenceInteger("AsyncDownload", asyncDownloadDefault))
 
-              downloadMissingLibrariesGadget = CheckBoxGadget(#PB_Any, 5, 115, 300, 20, "Download missing libraries on game start")
+              downloadMissingLibrariesGadget = CheckBoxGadget(#PB_Any, 5, 145, 300, 20, "Download missing libraries on game start")
               SetGadgetState(downloadMissingLibrariesGadget, ReadPreferenceInteger("DownloadMissingLibs", downloadMissingLibrariesDefault))
 
-              saveLaunchStringGadget = CheckBoxGadget(#PB_Any, 5, 135, 300, 20, "Save the launch string to a file")
+              saveLaunchStringGadget = CheckBoxGadget(#PB_Any, 5, 165, 300, 20, "Save the launch string to a file")
               GadgetToolTip(saveLaunchStringGadget, "The full game launch string will be saved to launch_string.txt")
               SetGadgetState(saveLaunchStringGadget, ReadPreferenceInteger("SaveLaunchString", saveLaunchStringDefault))
 
-              useCustomJavaGadget = CheckBoxGadget(#PB_Any, 5, 155, 300, 20, "Use custom Java")
+              useCustomJavaGadget = CheckBoxGadget(#PB_Any, 5, 185, 300, 20, "Use custom Java")
               GadgetToolTip(useCustomJavaGadget, "Use custom Java instead of the installed one")
               SetGadgetState(useCustomJavaGadget, ReadPreferenceInteger("UseCustomJava", useCustomJavaDefault))
 
-              CheckBoxGadget(313, 5, 175, 300, 20, "Use custom launch parameters")
+              CheckBoxGadget(313, 5, 205, 300, 20, "Use custom launch parameters")
               useCustomParamsGadget = 313
               GadgetToolTip(useCustomParamsGadget, "Set custom parameters to launch the game")
               SetGadgetState(useCustomParamsGadget, ReadPreferenceInteger("UseCustomParameters", useCustomParamsDefault))
 
-              CheckBoxGadget(689, 5, 195, 300, 20, "Keep the launcher open")
+              CheckBoxGadget(689, 5, 225, 300, 20, "Keep the launcher open")
               keepLauncherOpenGadget = 689
               GadgetToolTip(keepLauncherOpenGadget, "Keep the launcher open after launching the game")
               SetGadgetState(keepLauncherOpenGadget, ReadPreferenceInteger("KeepLauncherOpen", keepLauncherOpenDefault))
 
-              saveSettingsButton = ButtonGadget(#PB_Any, 5, 220, 325, 30, "Save and apply")
+              saveSettingsButton = ButtonGadget(#PB_Any, 5, 255, 325, 30, "Save and apply")
 
               DisableGadget(downloadThreadsGadget, Bool(Not GetGadgetState(asyncDownloadGadget)))
               DisableGadget(javaPathGadget, Bool(Not GetGadgetState(useCustomJavaGadget)))
@@ -557,6 +576,8 @@ If OpenWindow(0, #PB_Ignore, #PB_Ignore, windowWidth, windowHeight, "Vortex Mine
           WritePreferenceInteger("UseCustomJava", GetGadgetState(useCustomJavaGadget))
           WritePreferenceInteger("UseCustomParameters", GetGadgetState(useCustomParamsGadget))
           WritePreferenceInteger("KeepLauncherOpen", GetGadgetState(keepLauncherOpenGadget))
+
+          WritePreferenceString("LaunchWrapper", GetGadgetText(wrapperGadget))
 
           If GetGadgetState(useCustomJavaGadget)
             WritePreferenceString("JavaPath", GetGadgetText(javaPathGadget))
