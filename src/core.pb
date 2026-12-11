@@ -13,6 +13,7 @@
 ;   versionsManifestString, forceDownloadMissingLibraries, downloadAllFilesGadget,
 ;   versionsTypeGadget, downloadThreadsAmount, asyncDownload,
 ;   saveLaunchStringGadget, saveLaunchStringDefault, etc.
+Declare.i PathIsSafe(relativePath.s)
 
 Procedure findInstalledVersions()
   Protected.s dirName, chosenVer = ReadPreferenceString("ChosenVer", "")
@@ -198,6 +199,11 @@ Procedure.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesS
           libName + "-" + libSplit(4)
         EndIf
 
+        ; Skip libraries whose metadata-derived path escapes the libraries directory
+        If Not PathIsSafe(libName)
+          Continue
+        EndIf
+
         If prepareForDownload = 1
           jsonDownloadsMember = GetJSONMember(jsonArrayElement, "downloads")
 
@@ -294,13 +300,16 @@ Procedure.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesS
                 If PackEntryType(zipFile) = #PB_Packer_File
                   packFileName = PackEntryName(zipFile)
 
-                  If IS_WINDOWS
-                    If FileSize("versions\" + clientVersion + "\natives\" + packFileName) < 1
-                      UncompressPackFile(zipFile, "versions\" + clientVersion + "\natives\" + packFileName)
-                    EndIf
-                  Else
-                    If FileSize("versions/" + clientVersion + "/natives/" + packFileName) < 1
-                      UncompressPackFile(zipFile, "versions/" + clientVersion + "/natives/" + packFileName)
+                  ; Reject archive entries that escape the natives directory
+                  If PathIsSafe(packFileName)
+                    If IS_WINDOWS
+                      If FileSize("versions\" + clientVersion + "\natives\" + packFileName) < 1
+                        UncompressPackFile(zipFile, "versions\" + clientVersion + "\natives\" + packFileName)
+                      EndIf
+                    Else
+                      If FileSize("versions/" + clientVersion + "/natives/" + packFileName) < 1
+                        UncompressPackFile(zipFile, "versions/" + clientVersion + "/natives/" + packFileName)
+                      EndIf
                     EndIf
                   EndIf
                 EndIf
@@ -479,6 +488,32 @@ Procedure CreateDirectoryRecursive(path.s)
   Until pathElement = ""
 EndProcedure
 
+; Reject relative paths that escape their target directory
+Procedure.i PathIsSafe(relativePath.s)
+  Protected.i i
+  Protected.s part, normalized
+
+  normalized = ReplaceString(relativePath, "\\", "/")
+
+  If Left(normalized, 1) = "/"
+    ProcedureReturn 0
+  EndIf
+
+  i = 1
+  Repeat
+    part = StringField(normalized, i, "/")
+    If part = ""
+      Break
+    EndIf
+    If part = ".."
+      ProcedureReturn 0
+    EndIf
+    i + 1
+  Until part = ""
+
+  ProcedureReturn 1
+EndProcedure
+
 Procedure generateProfileJson()
   Protected.s fileName = "launcher_profiles.json"
   Protected.i file
@@ -622,15 +657,18 @@ Procedure assetsToResources(assetsIndex.s)
 
         fileName = ReplaceString(fileName, "/", "\")
 
-        If IS_WINDOWS
-          If FileSize("resources" + SEPARATOR + fileName) <> fileSize
-            CreateDirectoryRecursive("resources" + SEPARATOR + GetPathPart(fileName))
-            CopyFile("assets\objects\" + Left(fileHash, 2) + "\" + fileHash, "resources\" + fileName)
-          EndIf
-        Else
-          If FileSize("resources/" + fileName) <> fileSize
-            CreateDirectoryRecursive("resources/" + GetPathPart(fileName))
-            CopyFile("assets/objects/" + Left(fileHash, 2) + "/" + fileHash, "resources/" + fileName)
+        ; Reject asset index keys that escape the resources directory
+        If PathIsSafe(fileName)
+          If IS_WINDOWS
+            If FileSize("resources" + SEPARATOR + fileName) <> fileSize
+              CreateDirectoryRecursive("resources" + SEPARATOR + GetPathPart(fileName))
+              CopyFile("assets\objects\" + Left(fileHash, 2) + "\" + fileHash, "resources\" + fileName)
+            EndIf
+          Else
+            If FileSize("resources/" + fileName) <> fileSize
+              CreateDirectoryRecursive("resources/" + GetPathPart(fileName))
+              CopyFile("assets/objects/" + Left(fileHash, 2) + "/" + fileHash, "resources/" + fileName)
+            EndIf
           EndIf
         EndIf
       Wend
