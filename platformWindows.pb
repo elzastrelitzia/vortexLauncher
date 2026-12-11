@@ -1,4 +1,5 @@
 EnableExplicit
+; Built via build.sh (concatenates src/core.pb); not standalone.
 
 Global.s tempDirectory = GetTemporaryDirectory()
 Global.s workingDirectory
