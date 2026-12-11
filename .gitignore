@@ -1,0 +1,9 @@
+build/
+vortex_*.pb
+vortex_windows
+vortex_linux
+vortex_macos
+
+src/windows.pbi
+src/linux.pbi
+src/macos.pbi
