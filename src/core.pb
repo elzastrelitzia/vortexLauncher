@@ -141,6 +141,10 @@ Procedure.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesS
                 If jsonRulesOsName <> "windows"
                   allowLib = 0
                 EndIf
+              ElseIf IS_MACOS
+                If jsonRulesOsName <> "osx"
+                  allowLib = 0
+                EndIf
               Else
                 If jsonRulesOsName = "windows"
                   allowLib = 0
@@ -150,6 +154,10 @@ Procedure.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesS
           Else
             If IS_WINDOWS
               If jsonRulesOsName = "windows"
+                allowLib = 0
+              EndIf
+            ElseIf IS_MACOS
+              If jsonRulesOsName = "empty" Or jsonRulesOsName = "osx"
                 allowLib = 0
               EndIf
             Else
@@ -169,12 +177,20 @@ Procedure.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesS
           libSplit(k) = StringField(libName, k, ":")
         Next
 
-        libNameBase = ReplaceString(libSplit(1), ".", "\") + "\" + libSplit(2)
-        libName = libNameBase + "\" + libSplit(3) + "\" + libSplit(2) + "-" + libSplit(3)
+        If IS_WINDOWS
+          libNameBase = ReplaceString(libSplit(1), ".", "\") + "\" + libSplit(2)
+          libName = libNameBase + "\" + libSplit(3) + "\" + libSplit(2) + "-" + libSplit(3)
 
-        If librariesString <> ""
-          If FindString(librariesString, libNameBase + "\")
-            skipLib = 1
+          If librariesString <> ""
+            If FindString(librariesString, libNameBase + "\")
+              skipLib = 1
+            EndIf
+          EndIf
+        Else
+          If IS_MACOS
+            libName = ReplaceString(libSplit(1), ".", "/") + "/" + libSplit(2) + "/" + libSplit(3) + "/" + libSplit(2) + "-" + libSplit(3)
+          Else
+            libName = ReplaceString(libSplit(1), ".", "/") + "/" + libSplit(2) + "/" + libSplit(3) + "/" + libSplit(2) + "-" + libSplit(3)
           EndIf
         EndIf
 
@@ -194,8 +210,11 @@ Procedure.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesS
                 jsonNativesMember = GetJSONMember(jsonClassifiersMember, "natives-windows")
               ElseIf IS_LINUX
                 jsonNativesMember = GetJSONMember(jsonClassifiersMember, "natives-linux")
-              Else
-                jsonNativesMember = GetJSONMember(jsonClassifiersMember, NATIVES_CLASSIFIER)
+              ElseIf IS_MACOS
+                jsonNativesMember = GetJSONMember(jsonClassifiersMember, "natives-macos")
+                If Not jsonNativesMember
+                  jsonNativesMember = GetJSONMember(jsonClassifiersMember, "natives-osx")
+                EndIf
               EndIf
 
               If jsonNativesMember
@@ -226,11 +245,15 @@ Procedure.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesS
         EndIf
 
         If Not GetJSONMember(jsonArrayElement, "natives")
-          If skipLib = 0
-            If IS_WINDOWS
-              libsString + workingDirectory + "\libraries\" + libName + ".jar;"
-            Else
-              libsString + workingDirectory + "/libraries/" + libName + ".jar:"
+          If IS_MACOS
+            libsString + "libraries/" + libName + ".jar:"
+          Else
+            If skipLib = 0
+              If IS_WINDOWS
+                libsString + workingDirectory + "\libraries\" + libName + ".jar;"
+              Else
+                libsString + workingDirectory + "/libraries/" + libName + ".jar:"
+              EndIf
             EndIf
           EndIf
         Else
@@ -240,8 +263,18 @@ Procedure.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesS
             Else
               zipFile = OpenPack(#PB_Any, "libraries\" + libName + ".jar")
             EndIf
+          ElseIf IS_MACOS
+            ; macOS: check both natives-macos and natives-osx
+            If Right(libName, 13) = "natives-macos" Or Right(libName, 11) = "natives-osx"
+              zipFile = OpenPack(#PB_Any, "libraries/" + libName + ".jar")
+            Else
+              zipFile = OpenPack(#PB_Any, "libraries/" + libName + "-natives-macos.jar")
+              If Not zipFile
+                zipFile = OpenPack(#PB_Any, "libraries/" + libName + "-natives-osx.jar")
+              EndIf
+            EndIf
           Else
-            ; Linux/macOS: use forward slashes
+            ; Linux: use forward slashes
             If Right(libName, Len(NATIVES_CLASSIFIER)) = NATIVES_CLASSIFIER
               zipFile = OpenPack(#PB_Any, "libraries/" + libName + ".jar")
             Else
@@ -547,8 +580,22 @@ Procedure findJava()
       SetGadgetState(javaListGadget, 0)
       DisableGadget(javaListGadget, 1)
     Else
-      AddGadgetItem(javaListGadget, -1, "java")
-      SetGadgetState(javaListGadget, 0)
+      If IS_MACOS
+        If FileSize("/Library/Internet Plug-ins/JavaAppletPlugin.plugin/Contents/Home/bin/java") > 0
+          AddGadgetItem(javaListGadget, -1, "System Java")
+          SetGadgetState(javaListGadget, 0)
+        Else
+          AddGadgetItem(javaListGadget, -1, "Java not found")
+          SetGadgetState(javaListGadget, 0)
+
+          DisableGadget(javaListGadget, 1)
+          DisableGadget(playButton, 1)
+        EndIf
+      Else
+        ; Linux: just offer "java" on PATH
+        AddGadgetItem(javaListGadget, -1, "java")
+        SetGadgetState(javaListGadget, 0)
+      EndIf
     EndIf
   EndIf
 EndProcedure
