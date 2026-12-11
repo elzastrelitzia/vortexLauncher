@@ -63,9 +63,11 @@ Declare downloadFiles(downloadAllFiles.i)
 Declare CreateDirectoryRecursive(path.s)
 Declare generateProfileJson()
 Declare.s parseVersionsManifest(versionType.i = 0, getClientJarUrl.i = 0, clientVersion.s = "")
-Declare.s parseLibraries(clientVersion.s, prepareForDownload.i = 0)
+Declare.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesString.s = "")
 Declare.s fileRead(pathToFile.s)
 Declare.s removeSpacesFromVersionName(clientVersion.s)
+
+workingDirectory = GetHomeDirectory() + "Library/Application Support/minecraft_vlauncher"
 
 If Not FileSize(workingDirectory) = -2
   CreateDirectory(workingDirectory)
@@ -314,6 +316,7 @@ If OpenWindow(0, #PB_Ignore, #PB_Ignore, windowWidth, windowHeight, "Vortex Mine
                   EndIf
 
                   If downloadMissingLibraries
+                    InitNetwork()
                     downloadFiles(0)
                   EndIf
 

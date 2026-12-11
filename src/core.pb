@@ -620,11 +620,8 @@ Procedure findJava()
           AddGadgetItem(javaListGadget, -1, "System Java")
           SetGadgetState(javaListGadget, 0)
         Else
-          AddGadgetItem(javaListGadget, -1, "Java not found")
+          AddGadgetItem(javaListGadget, -1, "java")
           SetGadgetState(javaListGadget, 0)
-
-          DisableGadget(javaListGadget, 1)
-          DisableGadget(playButton, 1)
         EndIf
       Else
         ; Linux: just offer "java" on PATH
