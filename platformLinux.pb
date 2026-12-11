@@ -70,7 +70,6 @@ Declare.s fileRead(pathToFile.s)
 Declare.s removeSpacesFromVersionName(clientVersion.s)
 
 workingDirectory = RTrim(GetPathPart(ProgramFilename()), "/")
-workingDirectory = RTrim(GetCurrentDirectory(), "/")
 
 SetCurrentDirectory(workingDirectory)
 OpenPreferences("vortex_launcher.conf")
