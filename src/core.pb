@@ -331,15 +331,39 @@ Procedure.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesS
   ProcedureReturn libsString
 EndProcedure
 
+Procedure.s DownloadLog(message.s)
+  Protected.i file
+  Protected.s existing
+
+  existing = ""
+  file = ReadFile(#PB_Any, workingDirectory + SEPARATOR + "vlauncher_download.log")
+  If file
+    While Eof(file) = 0
+      existing + ReadString(file) + #CRLF$
+    Wend
+    CloseFile(file)
+  EndIf
+
+  file = CreateFile(#PB_Any, workingDirectory + SEPARATOR + "vlauncher_download.log")
+  If file
+    WriteString(file, existing)
+    WriteStringN(file, Str(ElapsedMilliseconds()) + " " + message)
+    CloseFile(file)
+  EndIf
+
+  ProcedureReturn message
+EndProcedure
+
 Procedure downloadFiles(downloadAllFiles.i)
   Protected Dim httpArray.i(downloadThreadsAmount)
   Protected Dim strings.s(downloadThreadsAmount)
   Protected Dim retries.i(downloadThreadsAmount)
+  Protected Dim startTime.i(downloadThreadsAmount)
 
   Protected.i failedDownloads, succeededDownloads, linesTotal, lines, allowedRetries = 5
+  Protected.i currentDownloads, lastLogTime
   Protected.s string
   Protected.i file, fileSize, requiredSize, i
-  Protected.i currentDownloads
   Protected.i retries
 
   file = ReadFile(#PB_Any, tempDirectory + "vlauncher_download_list.txt")
@@ -373,6 +397,9 @@ Procedure downloadFiles(downloadAllFiles.i)
                 httpArray(i) = ReceiveHTTPFile(StringField(string, 1, "::"), StringField(string, 2, "::"), #PB_HTTP_Asynchronous)
                 strings(i) = string
                 retries(i) = 0
+                startTime(i) = ElapsedMilliseconds()
+
+                DownloadLog("START " + StringField(string, 1, "::") + " -> " + StringField(string, 2, "::"))
 
                 currentDownloads + 1
               Else
@@ -383,26 +410,39 @@ Procedure downloadFiles(downloadAllFiles.i)
             currentDownloads - 1
             lines - 1
 
+            DownloadLog("DONE  " + strings(i))
+
             FinishHTTP(httpArray(i))
             httpArray(i) = 0
-          ElseIf HTTPProgress(httpArray(i)) = #PB_HTTP_Failed
+          ElseIf HTTPProgress(httpArray(i)) = #PB_HTTP_Failed Or ElapsedMilliseconds() - startTime(i) > 30000
+            DownloadLog("FAIL  " + strings(i) + " retry=" + Str(retries(i)))
+
             FinishHTTP(httpArray(i))
 
             If retries(i) < allowedRetries
               httpArray(i) = ReceiveHTTPFile(StringField(strings(i), 1, "::"), StringField(strings(i), 2, "::"), #PB_HTTP_Asynchronous)
               retries(i) + 1
+              startTime(i) = ElapsedMilliseconds()
             Else
               retries(i) = 0
               httpArray(i) = 0
 
+              DownloadLog("DEAD  " + strings(i))
+
               failedDownloads + 1
               currentDownloads - 1
+              lines - 1
             EndIf
           EndIf
         Next
 
         If IsGadget(progressBar) : SetGadgetState(progressBar, linesTotal - lines) : EndIf
         If IsGadget(filesLeft) : SetGadgetText(filesLeft, "Files remaining: " + lines): EndIf
+
+        If ElapsedMilliseconds() - lastLogTime > 5000
+          DownloadLog("HEARTBEAT currentDownloads=" + Str(currentDownloads) + " lines=" + Str(lines))
+          lastLogTime = ElapsedMilliseconds()
+        EndIf
 
         Delay(500)
       Wend
