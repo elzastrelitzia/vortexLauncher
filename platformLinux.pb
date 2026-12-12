@@ -512,19 +512,19 @@ If OpenWindow(0, #PB_Ignore, #PB_Ignore, windowWidth, windowHeight, "Vortex Mine
           DisableGadget(settingsButton, 1)
 
           If OpenWindow(3, #PB_Ignore, #PB_Ignore, 420, 450, "Vortex Launcher Settings", #PB_Window_SizeGadget)
-              argsTextGadget = TextGadget(#PB_Any, 10, 8, 140, 22, "Launch parameters:")
+              argsTextGadget = TextGadget(#PB_Any, 10, 8, 160, 22, "Launch parameters:")
               argsGadget = StringGadget(#PB_Any, 10, 34, 325, 32, ReadPreferenceString("LaunchArguments", customLaunchArgumentsDefault))
               GadgetToolTip(argsGadget, "These parameters will be used to launch Minecraft")
 
-              wrapperTextGadget = TextGadget(#PB_Any, 10, 70, 70, 25, "Wrapper:")
+              wrapperTextGadget = TextGadget(#PB_Any, 10, 70, 90, 25, "Wrapper:")
               wrapperGadget = StringGadget(#PB_Any, 10, 94, 325, 30, ReadPreferenceString("LaunchWrapper", wrapperDefault))
               GadgetToolTip(wrapperGadget, "Wrapper command (e.g. gamescope -W 1920 -H 1080 --)")
 
-              javaBinaryPathTextGadget = TextGadget(#PB_Any, 10, 128, 120, 25, "Custom Java path:")
+              javaBinaryPathTextGadget = TextGadget(#PB_Any, 10, 128, 150, 25, "Custom Java path:")
               javaPathGadget = StringGadget(#PB_Any, 10, 152, 325, 30, ReadPreferenceString("JavaPath", javaBinaryPathDefault))
               GadgetToolTip(javaPathGadget, "Absolute path to Java executable")
 
-              downloadThreadsTextGadget = TextGadget(#PB_Any, 10, 188, 120, 25, "Download threads:")
+              downloadThreadsTextGadget = TextGadget(#PB_Any, 10, 188, 150, 25, "Download threads:")
               downloadThreadsGadget = StringGadget(#PB_Any, 10, 212, 325, 30, ReadPreferenceString("DownloadThreads", Str(downloadThreadsAmountDefault)), #PB_String_Numeric)
               GadgetToolTip(downloadThreadsGadget, "Higher numbers may speedup downloads on fast internet connection (works only with multi-threads downloads)")
               SetGadgetAttribute(downloadThreadsGadget, #PB_String_MaximumLength, 3)
