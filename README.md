@@ -1,6 +1,6 @@
 ## Vortex Minecraft Launcher
 
-Fast, lightweight and easy to use Minecraft launcher. Natively available for Windows and Linux.
+Fast, lightweight and easy to use Minecraft launcher. Natively available for Linux.
 
 ---
 
@@ -13,8 +13,8 @@ Fast, lightweight and easy to use Minecraft launcher. Natively available for Win
 * Downloads all Minecraft versions
 * Downloads missing libraries
 * Doesn't require Minecraft account
-* Doesn't require Java to work
-* Can work fully offline
+* Requires Java to run Minecraft clients (auto-detected or custom path)
+* Can work fully offline once versions are downloaded
 
 ---
 
