@@ -10,7 +10,7 @@ BUILD="$ROOT/build"
 
 mkdir -p "$BUILD"
 
-cat "$ROOT/platformLinux.pb" \
+cat "$ROOT/src/launcher.pb" \
     "$ROOT/src/core.pb" > "$BUILD/vortex_linux.pb"
 
 echo "Compiling linux → vortex_linux..."
