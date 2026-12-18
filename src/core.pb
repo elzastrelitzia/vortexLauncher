@@ -283,8 +283,10 @@ Procedure downloadFiles(downloadAllFiles.i)
 
     FileSeek(file, 0)
 
-    If IsGadget(downloadVersionButton) : DisableGadget(downloadVersionButton, 1) : EndIf
-    If IsGadget(progressBar) : SetGadgetAttribute(progressBar, #PB_ProgressBar_Maximum, linesTotal) : EndIf
+    downloadLinesTotal = linesTotal
+    downloadLinesLeft = lines
+    downloadProgress = 0
+    PostEvent(#PB_Event_FirstCustomValue)
 
     If asyncDownload
       While (Eof(file) = 0 Or currentDownloads > 0) And failedDownloads <= 5
@@ -341,8 +343,9 @@ Procedure downloadFiles(downloadAllFiles.i)
           EndIf
         Next
 
-        If IsGadget(progressBar) : SetGadgetState(progressBar, linesTotal - lines) : EndIf
-        If IsGadget(filesLeft) : SetGadgetText(filesLeft, "Files remaining: " + lines): EndIf
+        downloadProgress = linesTotal - lines
+        downloadLinesLeft = lines
+        PostEvent(#PB_Event_FirstCustomValue)
 
         If ElapsedMilliseconds() - lastLogTime > 5000
           DownloadLog("HEARTBEAT currentDownloads=" + Str(currentDownloads) + " lines=" + Str(lines))
@@ -381,24 +384,23 @@ Procedure downloadFiles(downloadAllFiles.i)
           EndIf
         EndIf
 
-        If IsGadget(progressBar) : SetGadgetState(progressBar, linesTotal - lines) : EndIf
-        If IsGadget(filesLeft) : SetGadgetText(filesLeft, "Files remaining: " + lines) : EndIf
+        downloadProgress = linesTotal - lines
+        downloadLinesLeft = lines
+        PostEvent(#PB_Event_FirstCustomValue)
       Wend
     EndIf
 
-    If failedDownloads
-      If IsGadget(filesLeft) : SetGadgetText(filesLeft, "Download failed! " + lines + " files left.") : EndIf
-    Else
-      If IsGadget(filesLeft) : SetGadgetText(filesLeft, "Download complete!") : EndIf
-    EndIf
-
-    If IsGadget(progressBar) : HideGadget(progressBar, 1) : EndIf
-    If IsGadget(downloadOkButton) : HideGadget(downloadOkButton, 0) : EndIf
-
-    ClearGadgetItems(versionsGadget)
-    findInstalledVersions()
+    downloadLinesLeft = lines
+    downloadFailed = failedDownloads
+    downloadState = 2
+    PostEvent(#PB_Event_FirstCustomValue)
 
     CloseFile(file)
+  Else
+    downloadLinesLeft = 0
+    downloadFailed = 1
+    downloadState = 2
+    PostEvent(#PB_Event_FirstCustomValue)
   EndIf
 
   FreeArray(httpArray())

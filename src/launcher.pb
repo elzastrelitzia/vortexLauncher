@@ -11,6 +11,7 @@ Global.i downloadOkButton
 Global.i downloadThread
 Global.i downloadThreadsAmount
 Global.i asyncDownload
+Global.i downloadState, downloadProgress, downloadLinesTotal, downloadLinesLeft, downloadFailed
 Global.i versionsGadget, playButton, javaListGadget
 Global.i progressBar, filesLeft, progressWindow, downloadingClientTextGadget
 Global.i versionsDownloadGadget, downloadVersionButton
@@ -119,6 +120,32 @@ If OpenWindow(0, #PB_Ignore, #PB_Ignore, windowWidth, windowHeight, "Vortex Mine
 
   Repeat
     Event = WaitWindowEvent()
+
+    If Event = #PB_Event_FirstCustomValue
+      If downloadState = 1
+        If IsGadget(progressBar)
+          SetGadgetAttribute(progressBar, #PB_ProgressBar_Maximum, downloadLinesTotal)
+          SetGadgetState(progressBar, downloadProgress)
+        EndIf
+        If IsGadget(filesLeft)
+          SetGadgetText(filesLeft, "Files remaining: " + Str(downloadLinesLeft))
+        EndIf
+      ElseIf downloadState = 2
+        If downloadFailed
+          If IsGadget(filesLeft) : SetGadgetText(filesLeft, "Download failed! " + Str(downloadLinesLeft) + " files left.") : EndIf
+        Else
+          If IsGadget(filesLeft) : SetGadgetText(filesLeft, "Download complete!") : EndIf
+        EndIf
+
+        If IsGadget(progressBar) : HideGadget(progressBar, 1) : EndIf
+        If IsGadget(downloadOkButton) : HideGadget(downloadOkButton, 0) : EndIf
+
+        ClearGadgetItems(versionsGadget)
+        findInstalledVersions()
+
+        downloadState = 0
+      EndIf
+    EndIf
 
     If Event = #PB_Event_Gadget
       Select EventGadget()
@@ -494,7 +521,14 @@ If OpenWindow(0, #PB_Ignore, #PB_Ignore, windowWidth, windowHeight, "Vortex Mine
 
             parseLibraries(versionToDownload, 1)
 
+            downloadState = 1
+            downloadProgress = 0
+            downloadLinesTotal = 0
+            downloadLinesLeft = 0
+            downloadFailed = 0
+
             DisableGadget(playButton, 1)
+            DisableGadget(downloadVersionButton, 1)
             progressWindow(versionToDownload)
 
             downloadThread = CreateThread(@downloadFiles(), GetGadgetState(downloadAllFilesGadget))
