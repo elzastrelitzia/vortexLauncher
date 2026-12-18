@@ -14,6 +14,6 @@ cat "$ROOT/src/launcher.pb" \
     "$ROOT/src/core.pb" > "$BUILD/vortex_linux.pb"
 
 echo "Compiling linux → vortex_linux..."
-"$PB_COMPILER" -o "$BUILD/vortex_linux" "$BUILD/vortex_linux.pb"
+"$PB_COMPILER" -t -o "$BUILD/vortex_linux" "$BUILD/vortex_linux.pb"
 
 echo "Done. Executables in $BUILD/"
