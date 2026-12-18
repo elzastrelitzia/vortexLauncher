@@ -608,7 +608,13 @@ If OpenWindow(0, #PB_Ignore, #PB_Ignore, windowWidth, windowHeight, "Vortex Mine
         Case asyncDownloadGadget
           DisableGadget(downloadThreadsGadget, Bool(Not GetGadgetState(asyncDownloadGadget)))
         Case saveSettingsButton
-          If GetGadgetText(downloadThreadsGadget) = "0" : SetGadgetText(downloadThreadsGadget, "5") : EndIf
+          downloadThreadsAmount = Val(GetGadgetText(downloadThreadsGadget))
+          If downloadThreadsAmount < 1
+            downloadThreadsAmount = 1
+          ElseIf downloadThreadsAmount > 50
+            downloadThreadsAmount = 50
+          EndIf
+          SetGadgetText(downloadThreadsGadget, Str(downloadThreadsAmount))
 
           WritePreferenceInteger("DownloadMissingLibs", GetGadgetState(downloadMissingLibrariesGadget))
           WritePreferenceInteger("AsyncDownload", GetGadgetState(asyncDownloadGadget))
@@ -633,7 +639,6 @@ If OpenWindow(0, #PB_Ignore, #PB_Ignore, windowWidth, windowHeight, "Vortex Mine
 
           findJava()
 
-          downloadThreadsAmount = Val(GetGadgetText(downloadThreadsGadget))
           asyncDownload = GetGadgetState(asyncDownloadGadget)
         Case downloadOkButton
           CloseWindow(progressWindow)

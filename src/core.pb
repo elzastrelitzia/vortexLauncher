@@ -250,10 +250,18 @@ Procedure DownloadLog(message.s)
 EndProcedure
 
 Procedure downloadFiles(downloadAllFiles.i)
-  Protected Dim httpArray.i(downloadThreadsAmount)
-  Protected Dim strings.s(downloadThreadsAmount)
-  Protected Dim retries.i(downloadThreadsAmount)
-  Protected Dim startTime.i(downloadThreadsAmount)
+  Protected.i threads = downloadThreadsAmount
+
+  If threads < 1
+    threads = 1
+  ElseIf threads > 50
+    threads = 50
+  EndIf
+
+  Protected Dim httpArray.i(threads - 1)
+  Protected Dim strings.s(threads - 1)
+  Protected Dim retries.i(threads - 1)
+  Protected Dim startTime.i(threads - 1)
 
   Protected.i failedDownloads, linesTotal, lines, allowedRetries = 5
   Protected.i currentDownloads, lastLogTime
@@ -282,7 +290,7 @@ Procedure downloadFiles(downloadAllFiles.i)
 
     If asyncDownload
       While (Eof(file) = 0 Or currentDownloads > 0) And failedDownloads <= 5
-        For i = 0 To downloadThreadsAmount
+        For i = 0 To threads - 1
           If httpArray(i) = 0
             string = ReadString(file)
 
