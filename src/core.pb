@@ -1,18 +1,5 @@
-; src/core.pb is a shared procedures for Vortex Launcher
-; Expects (from platform file, before this is concatenated):
-;   EnableExplicit
-;   All Globals/Defines including:
-;     Global.s SEPARATOR, NATIVES_CLASSIFIER, CLASSPATH_SEPARATOR, DEFAULT_JAVA
-;     Global.i IS_WINDOWS
-;   All Declares for the procedures below.
-; Expects these Globals from platform file:
-;   workingDirectory, tempDirectory, programFilesDir, javaDir, downloadThread,
-;   versionsGadget, playButton, javaListGadget, progressBar, filesLeft,
-;   progressWindow, downloadingClientTextGadget, versionsDownloadGadget,
-;   downloadVersionButton, downloadOkButton, downloadMissingLibraries,
-;   versionsManifestString, forceDownloadMissingLibraries, downloadAllFilesGadget,
-;   versionsTypeGadget, downloadThreadsAmount, asyncDownload,
-;   saveLaunchStringGadget, saveLaunchStringDefault, etc.
+; src/core.pb - shared procedures for Vortex Launcher (Linux only)
+; Concatenated after src/launcher.pb by build.sh; not standalone.
 Declare.i PathIsSafe(relativePath.s)
 
 Procedure findInstalledVersions()
@@ -137,34 +124,12 @@ Procedure.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesS
           EndIf
 
           If GetJSONString(GetJSONMember(GetJSONElement(jsonRulesMember, k), "action")) = "allow"
-            If jsonRulesOsName <> "empty"
-              If IS_WINDOWS
-                If jsonRulesOsName <> "windows"
-                  allowLib = 0
-                EndIf
-              ElseIf IS_MACOS
-                If jsonRulesOsName <> "osx"
-                  allowLib = 0
-                EndIf
-              Else
-                If jsonRulesOsName = "windows"
-                  allowLib = 0
-                EndIf
-              EndIf
+            If jsonRulesOsName <> "empty" And jsonRulesOsName <> "linux"
+              allowLib = 0
             EndIf
           Else
-            If IS_WINDOWS
-              If jsonRulesOsName = "windows"
-                allowLib = 0
-              EndIf
-            ElseIf IS_MACOS
-              If jsonRulesOsName = "empty" Or jsonRulesOsName = "osx"
-                allowLib = 0
-              EndIf
-            Else
-              If jsonRulesOsName = "empty" Or jsonRulesOsName = "windows"
-                allowLib = 0
-              EndIf
+            If jsonRulesOsName = "empty" Or jsonRulesOsName = "linux"
+              allowLib = 0
             EndIf
           EndIf
         Next
@@ -178,20 +143,12 @@ Procedure.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesS
           libSplit(k) = StringField(libName, k, ":")
         Next
 
-        If IS_WINDOWS
-          libNameBase = ReplaceString(libSplit(1), ".", "\") + "\" + libSplit(2)
-          libName = libNameBase + "\" + libSplit(3) + "\" + libSplit(2) + "-" + libSplit(3)
+        libNameBase = ReplaceString(libSplit(1), ".", "/") + "/" + libSplit(2)
+        libName = libNameBase + "/" + libSplit(3) + "/" + libSplit(2) + "-" + libSplit(3)
 
-          If librariesString <> ""
-            If FindString(librariesString, libNameBase + "\")
-              skipLib = 1
-            EndIf
-          EndIf
-        Else
-          If IS_MACOS
-            libName = ReplaceString(libSplit(1), ".", "/") + "/" + libSplit(2) + "/" + libSplit(3) + "/" + libSplit(2) + "-" + libSplit(3)
-          Else
-            libName = ReplaceString(libSplit(1), ".", "/") + "/" + libSplit(2) + "/" + libSplit(3) + "/" + libSplit(2) + "-" + libSplit(3)
+        If librariesString <> ""
+          If FindString(librariesString, libNameBase + "/")
+            skipLib = 1
           EndIf
         EndIf
 
@@ -212,16 +169,7 @@ Procedure.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesS
             jsonClassifiersMember = GetJSONMember(jsonDownloadsMember, "classifiers")
 
             If jsonClassifiersMember
-              If IS_WINDOWS
-                jsonNativesMember = GetJSONMember(jsonClassifiersMember, "natives-windows")
-              ElseIf IS_LINUX
-                jsonNativesMember = GetJSONMember(jsonClassifiersMember, "natives-linux")
-              ElseIf IS_MACOS
-                jsonNativesMember = GetJSONMember(jsonClassifiersMember, "natives-macos")
-                If Not jsonNativesMember
-                  jsonNativesMember = GetJSONMember(jsonClassifiersMember, "natives-osx")
-                EndIf
-              EndIf
+              jsonNativesMember = GetJSONMember(jsonClassifiersMember, NATIVES_CLASSIFIER)
 
               If jsonNativesMember
                 url = GetJSONString(GetJSONMember(jsonNativesMember, "url"))
@@ -237,63 +185,28 @@ Procedure.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesS
             jsonUrlMember = GetJSONMember(jsonArrayElement, "url")
 
             If jsonUrlMember
-              url = GetJSONString(jsonUrlMember) + ReplaceString(libName, "\", "/") + ".jar"
+              url = GetJSONString(jsonUrlMember) + libName + ".jar"
             Else
-              url = "https://libraries.minecraft.net/" + ReplaceString(libName, "\", "/") + ".jar"
+              url = "https://libraries.minecraft.net/" + libName + ".jar"
             EndIf
           EndIf
 
-          If IS_WINDOWS
-            WriteStringN(downloadListFile, url + "::" + "libraries\" + libName + ".jar" + "::" + fileSize)
-          Else
-            WriteStringN(downloadListFile, url + "::" + "libraries/" + libName + ".jar" + "::" + fileSize)
-          EndIf
+          WriteStringN(downloadListFile, url + "::" + "libraries/" + libName + ".jar" + "::" + fileSize)
         EndIf
 
         If Not GetJSONMember(jsonArrayElement, "natives")
-          If IS_MACOS
-            libsString + "libraries/" + libName + ".jar:"
-          Else
-            If skipLib = 0
-              If IS_WINDOWS
-                libsString + workingDirectory + "\libraries\" + libName + ".jar;"
-              Else
-                libsString + workingDirectory + "/libraries/" + libName + ".jar:"
-              EndIf
-            EndIf
+          If skipLib = 0
+            libsString + workingDirectory + "/libraries/" + libName + ".jar:"
           EndIf
         Else
-          If IS_WINDOWS
-            If Not Right(libName, 15) = "natives-windows"
-              zipFile = OpenPack(#PB_Any, "libraries\" + libName + "-natives-windows.jar")
-            Else
-              zipFile = OpenPack(#PB_Any, "libraries\" + libName + ".jar")
-            EndIf
-          ElseIf IS_MACOS
-            ; macOS: check both natives-macos and natives-osx
-            If Right(libName, 13) = "natives-macos" Or Right(libName, 11) = "natives-osx"
-              zipFile = OpenPack(#PB_Any, "libraries/" + libName + ".jar")
-            Else
-              zipFile = OpenPack(#PB_Any, "libraries/" + libName + "-natives-macos.jar")
-              If Not zipFile
-                zipFile = OpenPack(#PB_Any, "libraries/" + libName + "-natives-osx.jar")
-              EndIf
-            EndIf
+          If Right(libName, Len(NATIVES_CLASSIFIER)) = NATIVES_CLASSIFIER
+            zipFile = OpenPack(#PB_Any, "libraries/" + libName + ".jar")
           Else
-            ; Linux: use forward slashes
-            If Right(libName, Len(NATIVES_CLASSIFIER)) = NATIVES_CLASSIFIER
-              zipFile = OpenPack(#PB_Any, "libraries/" + libName + ".jar")
-            Else
-              zipFile = OpenPack(#PB_Any, "libraries/" + libName + "-" + NATIVES_CLASSIFIER + ".jar")
-            EndIf
+            zipFile = OpenPack(#PB_Any, "libraries/" + libName + "-" + NATIVES_CLASSIFIER + ".jar")
           EndIf
 
           If zipFile
-            If IS_WINDOWS
-              CreateDirectoryRecursive("versions\" + clientVersion + "\natives")
-            Else
-              CreateDirectoryRecursive("versions/" + clientVersion + "/natives")
-            EndIf
+            CreateDirectoryRecursive("versions/" + clientVersion + "/natives")
 
             If ExaminePack(zipFile)
               While NextPackEntry(zipFile)
@@ -302,14 +215,8 @@ Procedure.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesS
 
                   ; Reject archive entries that escape the natives directory
                   If PathIsSafe(packFileName)
-                    If IS_WINDOWS
-                      If FileSize("versions\" + clientVersion + "\natives\" + packFileName) < 1
-                        UncompressPackFile(zipFile, "versions\" + clientVersion + "\natives\" + packFileName)
-                      EndIf
-                    Else
-                      If FileSize("versions/" + clientVersion + "/natives/" + packFileName) < 1
-                        UncompressPackFile(zipFile, "versions/" + clientVersion + "/natives/" + packFileName)
-                      EndIf
+                    If FileSize("versions/" + clientVersion + "/natives/" + packFileName) < 1
+                      UncompressPackFile(zipFile, "versions/" + clientVersion + "/natives/" + packFileName)
                     EndIf
                   EndIf
                 EndIf
@@ -331,7 +238,7 @@ Procedure.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesS
   ProcedureReturn libsString
 EndProcedure
 
-Procedure.s DownloadLog(message.s)
+Procedure DownloadLog(message.s)
   Protected.i file
   Protected.s existing
 
@@ -350,8 +257,6 @@ Procedure.s DownloadLog(message.s)
     WriteStringN(file, Str(ElapsedMilliseconds()) + " " + message)
     CloseFile(file)
   EndIf
-
-  ProcedureReturn message
 EndProcedure
 
 Procedure downloadFiles(downloadAllFiles.i)
@@ -360,7 +265,7 @@ Procedure downloadFiles(downloadAllFiles.i)
   Protected Dim retries.i(downloadThreadsAmount)
   Protected Dim startTime.i(downloadThreadsAmount)
 
-  Protected.i failedDownloads, succeededDownloads, linesTotal, lines, allowedRetries = 5
+  Protected.i failedDownloads, linesTotal, lines, allowedRetries = 5
   Protected.i currentDownloads, lastLogTime
   Protected.s string
   Protected.i file, fileSize, requiredSize, i
@@ -533,7 +438,7 @@ Procedure.i PathIsSafe(relativePath.s)
   Protected.i i
   Protected.s part, normalized
 
-  normalized = ReplaceString(relativePath, "\\", "/")
+  normalized = ReplaceString(relativePath, "\", "/")
 
   If Left(normalized, 1) = "/"
     ProcedureReturn 0
@@ -599,9 +504,6 @@ Procedure.s fileRead(pathToFile.s)
 EndProcedure
 
 Procedure findJava()
-  Protected.s dirName, javaBinaryPath, customJavaPath
-  Protected.i i, javaIndex, directory
-
   ClearGadgetItems(javaListGadget)
   DisableGadget(javaListGadget, 0)
 
@@ -609,66 +511,13 @@ Procedure findJava()
     DisableGadget(playButton, 0)
   EndIf
 
-  If IS_WINDOWS
-    If ReadPreferenceInteger("UseCustomJava", useCustomJavaDefault)
-      AddGadgetItem(javaListGadget, -1, "Custom Java enabled in Settings")
-      SetGadgetState(javaListGadget, 0)
-      DisableGadget(javaListGadget, 1)
-    Else
-      For i = 0 To 1
-        For javaIndex = 0 To 1
-          If programFilesDir(i) <> "\"
-            directory = ExamineDirectory(#PB_Any, programFilesDir(i) + javaDir(javaIndex), "*")
-
-            If directory
-              While NextDirectoryEntry(directory) And DirectoryEntryType(directory) = #PB_DirectoryEntry_Directory
-                dirName = DirectoryEntryName(directory)
-
-                If dirName <> ".." And dirName <> "." And FileSize(programFilesDir(i) + javaDir(javaIndex) + "\" + dirName + "\bin\javaw.exe") > 0
-                  If i
-                    dirName + " (x32)"
-                  EndIf
-
-                  AddGadgetItem(javaListGadget, -1, dirName)
-                  SetGadgetState(javaListGadget, 0)
-                EndIf
-              Wend
-
-              FinishDirectory(directory)
-            EndIf
-          EndIf
-        Next
-      Next
-
-      If Not CountGadgetItems(javaListGadget)
-        AddGadgetItem(javaListGadget, -1, "Java not found")
-        SetGadgetState(javaListGadget, 0)
-
-        DisableGadget(javaListGadget, 1)
-        DisableGadget(playButton, 1)
-      EndIf
-    EndIf
+  If ReadPreferenceInteger("UseCustomJava", useCustomJavaDefault)
+    AddGadgetItem(javaListGadget, -1, "Custom Java enabled in Settings")
+    SetGadgetState(javaListGadget, 0)
+    DisableGadget(javaListGadget, 1)
   Else
-    ; Linux / macOS
-    If ReadPreferenceInteger("UseCustomJava", useCustomJavaDefault)
-      AddGadgetItem(javaListGadget, -1, "Custom Java enabled in Settings")
-      SetGadgetState(javaListGadget, 0)
-      DisableGadget(javaListGadget, 1)
-    Else
-      If IS_MACOS
-        If FileSize("/Library/Internet Plug-ins/JavaAppletPlugin.plugin/Contents/Home/bin/java") > 0
-          AddGadgetItem(javaListGadget, -1, "System Java")
-          SetGadgetState(javaListGadget, 0)
-        Else
-          AddGadgetItem(javaListGadget, -1, "java")
-          SetGadgetState(javaListGadget, 0)
-        EndIf
-      Else
-        ; Linux: just offer "java" on PATH
-        AddGadgetItem(javaListGadget, -1, "java")
-        SetGadgetState(javaListGadget, 0)
-      EndIf
-    EndIf
+    AddGadgetItem(javaListGadget, -1, "java")
+    SetGadgetState(javaListGadget, 0)
   EndIf
 EndProcedure
 
@@ -676,11 +525,7 @@ Procedure assetsToResources(assetsIndex.s)
   Protected.i jsonFile, jsonObject, jsonObjectObjects, fileSize
   Protected.s fileHash, fileName
 
-  If IS_WINDOWS
-    jsonFile = ParseJSON(#PB_Any, fileRead("assets\indexes\" + assetsIndex + ".json"))
-  Else
-    jsonFile = ParseJSON(#PB_Any, fileRead("assets/indexes/" + assetsIndex + ".json"))
-  EndIf
+  jsonFile = ParseJSON(#PB_Any, fileRead("assets/indexes/" + assetsIndex + ".json"))
 
   If jsonFile
     jsonObject = JSONValue(jsonFile)
@@ -692,20 +537,11 @@ Procedure assetsToResources(assetsIndex.s)
         fileSize = GetJSONInteger(GetJSONMember(GetJSONMember(jsonObjectObjects, JSONMemberKey(jsonObjectObjects)), "size"))
         fileName = JSONMemberKey(jsonObjectObjects)
 
-        fileName = ReplaceString(fileName, "/", "\")
-
         ; Reject asset index keys that escape the resources directory
         If PathIsSafe(fileName)
-          If IS_WINDOWS
-            If FileSize("resources" + SEPARATOR + fileName) <> fileSize
-              CreateDirectoryRecursive("resources" + SEPARATOR + GetPathPart(fileName))
-              CopyFile("assets\objects\" + Left(fileHash, 2) + "\" + fileHash, "resources\" + fileName)
-            EndIf
-          Else
-            If FileSize("resources/" + fileName) <> fileSize
-              CreateDirectoryRecursive("resources/" + GetPathPart(fileName))
-              CopyFile("assets/objects/" + Left(fileHash, 2) + "/" + fileHash, "resources/" + fileName)
-            EndIf
+          If FileSize("resources/" + fileName) <> fileSize
+            CreateDirectoryRecursive("resources/" + GetPathPart(fileName))
+            CopyFile("assets/objects/" + Left(fileHash, 2) + "/" + fileHash, "resources/" + fileName)
           EndIf
         EndIf
       Wend
@@ -718,15 +554,9 @@ EndProcedure
 Procedure.s removeSpacesFromVersionName(clientVersion.s)
   Protected.s newVersionName = ReplaceString(clientVersion, " ", "-")
 
-  If IS_WINDOWS
-    RenameFile("versions\" + clientVersion + "\" + clientVersion + ".jar", "versions\" + clientVersion + "\" + newVersionName + ".jar")
-    RenameFile("versions\" + clientVersion + "\" + clientVersion + ".json", "versions\" + clientVersion + "\" + newVersionName + ".json")
-    RenameFile("versions\" + clientVersion, "versions\" + newVersionName)
-  Else
-    RenameFile("versions/" + clientVersion + "/" + clientVersion + ".jar", "versions/" + clientVersion + "/" + newVersionName + ".jar")
-    RenameFile("versions/" + clientVersion + "/" + clientVersion + ".json", "versions/" + clientVersion + "/" + newVersionName + ".json")
-    RenameFile("versions/" + clientVersion, "versions/" + newVersionName)
-  EndIf
+  RenameFile("versions/" + clientVersion + "/" + clientVersion + ".jar", "versions/" + clientVersion + "/" + newVersionName + ".jar")
+  RenameFile("versions/" + clientVersion + "/" + clientVersion + ".json", "versions/" + clientVersion + "/" + newVersionName + ".json")
+  RenameFile("versions/" + clientVersion, "versions/" + newVersionName)
 
   ProcedureReturn newVersionName
 EndProcedure

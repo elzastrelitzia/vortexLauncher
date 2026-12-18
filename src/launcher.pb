@@ -5,14 +5,8 @@ Global.s tempDirectory = GetTemporaryDirectory()
 Global.s workingDirectory
 Global.s SEPARATOR = "/"
 Global.s NATIVES_CLASSIFIER = "natives-linux"
-Global.s CLASSPATH_SEPARATOR = ":"
 Global.s DEFAULT_JAVA = "/usr/bin/java"
-Global.i IS_WINDOWS = 0
-Global.i IS_LINUX = 1
-Global.i IS_MACOS = 0
 
-Global Dim programFilesDir.s(1)
-Global Dim javaDir.s(1)
 Global.i downloadOkButton
 Global.i downloadThread
 Global.i downloadThreadsAmount
@@ -25,16 +19,15 @@ Global.s versionsManifestString
 Global.s wrapperCmd
 
 Define *FileBuffer
-Define.i javaProgram
 Define.i Event, font, ramGadget, nameGadget, javaPathGadget, argsGadget, downloadButton, settingsButton, launcherVersionGadget, launcherAuthorGadget
 Define.i saveLaunchString, versionsTypeGadget, saveLaunchStringGadget, launchStringFile, inheritsJsonObject, jsonInheritsArgumentsModernMember
-Define.i argsTextGadget, javaBinaryPathTextGadget, downloadThreadsTextGadget, downloadAllFilesGadget, javaPathGadget
+Define.i argsTextGadget, javaBinaryPathTextGadget, downloadThreadsTextGadget, downloadAllFilesGadget
 Define.i gadgetsWidth, gadgetsHeight, gadgetsIndent, windowWidth, windowHeight
 Define.i listOfFiles, jsonFile, jsonObject, jsonObjectObjects, fileSize, jsonJarMember, jsonArgumentsArray, jsonArrayElement, inheritsJson, clientSize
 Define.i releaseTimeMember, releaseTime, jsonJvmArray, loggingMember, loggingClientMember, loggingFileMember, logConfSize
 
 Define.s playerName, ramAmount, clientVersion, javaBinaryPath, fullLaunchString, assetsIndex, clientUrl, fileHash, versionToDownload
-Define.s assetsIndex, clientMainClass, clientArguments, inheritsClientJar, customLaunchArguments, clientJarFile, nativesPath, librariesString
+Define.s clientMainClass, clientArguments, inheritsClientJar, customLaunchArguments, clientJarFile, nativesPath, librariesString
 Define.s uuid, jvmArguments, logConfId, logConfUrl, logConfArgument
 
 Define.i downloadMissingLibraries, jsonArgumentsMember, jsonArgumentsModernMember, jsonInheritsFromMember
@@ -577,8 +570,6 @@ If OpenWindow(0, #PB_Ignore, #PB_Ignore, windowWidth, windowHeight, "Vortex Mine
         Case useCustomParamsGadget
           DisableGadget(argsGadget, Bool(Not GetGadgetState(useCustomParamsGadget)))
         Case useCustomJavaGadget
-          DisableGadget(javaPathGadget, Bool(Not GetGadgetState(useCustomJavaGadget)))
-
           DisableGadget(javaPathGadget, Bool(Not GetGadgetState(useCustomJavaGadget)))
         Case asyncDownloadGadget
           DisableGadget(downloadThreadsGadget, Bool(Not GetGadgetState(asyncDownloadGadget)))
