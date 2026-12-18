@@ -240,20 +240,10 @@ EndProcedure
 
 Procedure DownloadLog(message.s)
   Protected.i file
-  Protected.s existing
 
-  existing = ""
-  file = ReadFile(#PB_Any, workingDirectory + SEPARATOR + "vlauncher_download.log")
+  file = OpenFile(#PB_Any, workingDirectory + SEPARATOR + "vlauncher_download.log")
   If file
-    While Eof(file) = 0
-      existing + ReadString(file) + #CRLF$
-    Wend
-    CloseFile(file)
-  EndIf
-
-  file = CreateFile(#PB_Any, workingDirectory + SEPARATOR + "vlauncher_download.log")
-  If file
-    WriteString(file, existing)
+    FileSeek(file, Lof(file), #PB_Absolute)
     WriteStringN(file, Str(ElapsedMilliseconds()) + " " + message)
     CloseFile(file)
   EndIf
@@ -270,6 +260,8 @@ Procedure downloadFiles(downloadAllFiles.i)
   Protected.s string
   Protected.i file, fileSize, requiredSize, i
   Protected.i retries
+
+  DeleteFile(workingDirectory + SEPARATOR + "vlauncher_download.log")
 
   file = ReadFile(#PB_Any, tempDirectory + "vlauncher_download_list.txt")
 
