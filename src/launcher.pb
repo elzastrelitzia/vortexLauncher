@@ -23,7 +23,7 @@ Define *FileBuffer
 Define.i Event, font, ramGadget, nameGadget, javaPathGadget, argsGadget, downloadButton, settingsButton, launcherVersionGadget, launcherAuthorGadget
 Define.i saveLaunchString, versionsTypeGadget, saveLaunchStringGadget, launchStringFile, inheritsJsonObject, jsonInheritsArgumentsModernMember
 Define.i argsTextGadget, javaBinaryPathTextGadget, downloadThreadsTextGadget, downloadAllFilesGadget
-Define.i gadgetsWidth, gadgetsHeight, gadgetsIndent, windowWidth, windowHeight
+Define.i gadgetsWidth, gadgetsHeight, gadgetsIndent, windowWidth, windowHeight, settingsWidth
 Define.i listOfFiles, jsonFile, jsonObject, jsonObjectObjects, fileSize, jsonJarMember, jsonArgumentsArray, jsonArrayElement, inheritsJson, clientSize
 Define.i releaseTimeMember, releaseTime, jsonJvmArray, loggingMember, loggingClientMember, loggingFileMember, logConfSize
 
@@ -62,6 +62,7 @@ Declare progressWindow(clientVersion.s)
 Declare findInstalledVersions()
 Declare downloadFiles(downloadAllFiles.i)
 Declare CreateDirectoryRecursive(path.s)
+Declare ClampWindowSize(window.i, minWidth.i, minHeight.i)
 Declare generateProfileJson()
 Declare.s parseVersionsManifest(versionType.i = 0, getClientJarUrl.i = 0, clientVersion.s = "")
 Declare.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesString.s = "")
@@ -562,49 +563,50 @@ If OpenWindow(0, #PB_Ignore, #PB_Ignore, windowWidth, windowHeight, "Vortex Mine
           DisableGadget(settingsButton, 1)
 
           If OpenWindow(3, #PB_Ignore, #PB_Ignore, 420, 450, "Vortex Launcher Settings", #PB_Window_SizeGadget)
+              settingsWidth = WindowWidth(3) - 20
               argsTextGadget = TextGadget(#PB_Any, 10, 8, 160, 22, "Launch parameters:")
-              argsGadget = StringGadget(#PB_Any, 10, 34, 325, 32, ReadPreferenceString("LaunchArguments", customLaunchArgumentsDefault))
+              argsGadget = StringGadget(#PB_Any, 10, 34, settingsWidth, 32, ReadPreferenceString("LaunchArguments", customLaunchArgumentsDefault))
               GadgetToolTip(argsGadget, "These parameters will be used to launch Minecraft")
 
               wrapperTextGadget = TextGadget(#PB_Any, 10, 70, 90, 25, "Wrapper:")
-              wrapperGadget = StringGadget(#PB_Any, 10, 94, 325, 30, ReadPreferenceString("LaunchWrapper", wrapperDefault))
+              wrapperGadget = StringGadget(#PB_Any, 10, 94, settingsWidth, 30, ReadPreferenceString("LaunchWrapper", wrapperDefault))
               GadgetToolTip(wrapperGadget, "Wrapper command (e.g. gamescope -W 1920 -H 1080 --). Quote paths with spaces.")
 
               javaBinaryPathTextGadget = TextGadget(#PB_Any, 10, 128, 150, 25, "Custom Java path:")
-              javaPathGadget = StringGadget(#PB_Any, 10, 152, 325, 30, ReadPreferenceString("JavaPath", javaBinaryPathDefault))
+              javaPathGadget = StringGadget(#PB_Any, 10, 152, settingsWidth, 30, ReadPreferenceString("JavaPath", javaBinaryPathDefault))
               GadgetToolTip(javaPathGadget, "Absolute path to Java executable")
 
               downloadThreadsTextGadget = TextGadget(#PB_Any, 10, 188, 150, 25, "Download threads:")
-              downloadThreadsGadget = StringGadget(#PB_Any, 10, 212, 325, 30, ReadPreferenceString("DownloadThreads", Str(downloadThreadsAmountDefault)), #PB_String_Numeric)
+              downloadThreadsGadget = StringGadget(#PB_Any, 10, 212, settingsWidth, 30, ReadPreferenceString("DownloadThreads", Str(downloadThreadsAmountDefault)), #PB_String_Numeric)
               GadgetToolTip(downloadThreadsGadget, "Higher numbers may speedup downloads on fast internet connection (works only with multi-threads downloads)")
               SetGadgetAttribute(downloadThreadsGadget, #PB_String_MaximumLength, 3)
 
-              CheckBoxGadget(311, 10, 246, 325, 26, "Fast multithreaded downloading")
+              CheckBoxGadget(311, 10, 246, settingsWidth, 26, "Fast multithreaded downloading")
               asyncDownloadGadget = 311
               SetGadgetState(asyncDownloadGadget, ReadPreferenceInteger("AsyncDownload", asyncDownloadDefault))
 
-              downloadMissingLibrariesGadget = CheckBoxGadget(#PB_Any, 10, 274, 325, 26, "Download missing libraries on game start")
+              downloadMissingLibrariesGadget = CheckBoxGadget(#PB_Any, 10, 274, settingsWidth, 26, "Download missing libraries on game start")
               SetGadgetState(downloadMissingLibrariesGadget, ReadPreferenceInteger("DownloadMissingLibs", downloadMissingLibrariesDefault))
 
-              saveLaunchStringGadget = CheckBoxGadget(#PB_Any, 10, 300, 325, 26, "Save the launch string to a file")
+              saveLaunchStringGadget = CheckBoxGadget(#PB_Any, 10, 300, settingsWidth, 26, "Save the launch string to a file")
               GadgetToolTip(saveLaunchStringGadget, "The full game launch string will be saved to launch_string.txt")
               SetGadgetState(saveLaunchStringGadget, ReadPreferenceInteger("SaveLaunchString", saveLaunchStringDefault))
 
-              useCustomJavaGadget = CheckBoxGadget(#PB_Any, 10, 326, 325, 26, "Use custom Java")
+              useCustomJavaGadget = CheckBoxGadget(#PB_Any, 10, 326, settingsWidth, 26, "Use custom Java")
               GadgetToolTip(useCustomJavaGadget, "Use custom Java instead of the installed one")
               SetGadgetState(useCustomJavaGadget, ReadPreferenceInteger("UseCustomJava", useCustomJavaDefault))
 
-              CheckBoxGadget(313, 10, 352, 325, 26, "Use custom launch parameters")
+              CheckBoxGadget(313, 10, 352, settingsWidth, 26, "Use custom launch parameters")
               useCustomParamsGadget = 313
               GadgetToolTip(useCustomParamsGadget, "Set custom parameters to launch the game")
               SetGadgetState(useCustomParamsGadget, ReadPreferenceInteger("UseCustomParameters", useCustomParamsDefault))
 
-              CheckBoxGadget(689, 10, 378, 325, 26, "Keep the launcher open")
+              CheckBoxGadget(689, 10, 378, settingsWidth, 26, "Keep the launcher open")
               keepLauncherOpenGadget = 689
               GadgetToolTip(keepLauncherOpenGadget, "Keep the launcher open after launching the game")
               SetGadgetState(keepLauncherOpenGadget, ReadPreferenceInteger("KeepLauncherOpen", keepLauncherOpenDefault))
 
-              saveSettingsButton = ButtonGadget(#PB_Any, 10, 404, WindowWidth(3) - 20, 32, "Save and apply")
+              saveSettingsButton = ButtonGadget(#PB_Any, 10, 404, settingsWidth, 32, "Save and apply")
 
               If LoadFont(2, "Arial", 11, #PB_Font_Bold)
                 SetGadgetFont(argsTextGadget, FontID(2))
@@ -724,7 +726,8 @@ If OpenWindow(0, #PB_Ignore, #PB_Ignore, windowWidth, windowHeight, "Vortex Mine
       EndIf
     EndIf
 
-    If Event = #PB_Event_SizeWindow
+    If Event = #PB_Event_SizeWindow And EventWindow() = 0
+      ClampWindowSize(0, 380, 360)
       gadgetsWidth = WindowWidth(0) - 20
 
       ResizeGadget(nameGadget, gadgetsIndent, 8, gadgetsWidth, gadgetsHeight)
@@ -740,16 +743,27 @@ If OpenWindow(0, #PB_Ignore, #PB_Ignore, windowWidth, windowHeight, "Vortex Mine
     EndIf
 
     If EventWindow() = 1 And Event = #PB_Event_SizeWindow
+      ClampWindowSize(1, 250, 160)
       ResizeGadget(versionsDownloadGadget, 8, 8, WindowWidth(1) - 16, 32)
+      ResizeGadget(versionsTypeGadget, 8, 44, WindowWidth(1) - 16, 26)
+      ResizeGadget(downloadAllFilesGadget, 8, 76, WindowWidth(1) - 16, 26)
       ResizeGadget(downloadVersionButton, 8, WindowHeight(1) - 42, WindowWidth(1) - 16, 34)
     EndIf
 
     If EventWindow() = 3 And Event = #PB_Event_SizeWindow
-      ResizeGadget(argsGadget, 10, 34, WindowWidth(3) - 20, 32)
-      ResizeGadget(wrapperGadget, 10, 94, WindowWidth(3) - 20, 30)
-      ResizeGadget(javaPathGadget, 10, 152, WindowWidth(3) - 20, 30)
-      ResizeGadget(downloadThreadsGadget, 10, 212, WindowWidth(3) - 20, 30)
-      ResizeGadget(saveSettingsButton, 10, WindowHeight(3) - 46, WindowWidth(3) - 20, 32)
+      ClampWindowSize(3, 420, 450)
+      settingsWidth = WindowWidth(3) - 20
+      ResizeGadget(argsGadget, 10, 34, settingsWidth, 32)
+      ResizeGadget(wrapperGadget, 10, 94, settingsWidth, 30)
+      ResizeGadget(javaPathGadget, 10, 152, settingsWidth, 30)
+      ResizeGadget(downloadThreadsGadget, 10, 212, settingsWidth, 30)
+      ResizeGadget(asyncDownloadGadget, 10, 246, settingsWidth, 26)
+      ResizeGadget(downloadMissingLibrariesGadget, 10, 274, settingsWidth, 26)
+      ResizeGadget(saveLaunchStringGadget, 10, 300, settingsWidth, 26)
+      ResizeGadget(useCustomJavaGadget, 10, 326, settingsWidth, 26)
+      ResizeGadget(useCustomParamsGadget, 10, 352, settingsWidth, 26)
+      ResizeGadget(keepLauncherOpenGadget, 10, 378, settingsWidth, 26)
+      ResizeGadget(saveSettingsButton, 10, WindowHeight(3) - 46, settingsWidth, 32)
     EndIf
 
   Until Event = #PB_Event_CloseWindow And EventWindow() = 0

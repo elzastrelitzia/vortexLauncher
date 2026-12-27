@@ -464,6 +464,23 @@ Procedure CreateDirectoryRecursive(path.s)
   Until pathElement = ""
 EndProcedure
 
+Procedure ClampWindowSize(window.i, minWidth.i, minHeight.i)
+  Protected.i width = WindowWidth(window), height = WindowHeight(window)
+  Protected.i newWidth = width, newHeight = height
+
+  If newWidth < minWidth
+    newWidth = minWidth
+  EndIf
+
+  If newHeight < minHeight
+    newHeight = minHeight
+  EndIf
+
+  If newWidth <> width Or newHeight <> height
+    ResizeWindow(window, #PB_Ignore, #PB_Ignore, newWidth, newHeight)
+  EndIf
+EndProcedure
+
 ; Reject relative paths that escape their target directory
 Procedure.i PathIsSafe(relativePath.s)
   Protected.i i
