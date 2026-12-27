@@ -262,11 +262,12 @@ Procedure downloadFiles(downloadAllFiles.i)
   Protected Dim strings.s(threads - 1)
   Protected Dim retries.i(threads - 1)
   Protected Dim startTime.i(threads - 1)
+  Protected Dim lastSize.i(threads - 1)
 
   Protected.i failedDownloads, linesTotal, lines, allowedRetries = 5
   Protected.i currentDownloads, lastLogTime
   Protected.s string
-  Protected.i file, fileSize, requiredSize, i, pos
+  Protected.i file, fileSize, requiredSize, i, pos, currentSize
   Protected.i retries
 
   DeleteFile(workingDirectory + SEPARATOR + "vlauncher_download.log")
@@ -305,6 +306,7 @@ Procedure downloadFiles(downloadAllFiles.i)
                 strings(i) = string
                 retries(i) = 0
                 startTime(i) = ElapsedMilliseconds()
+                lastSize(i) = -1
 
                 DownloadLog("START " + StringField(string, 1, "::") + " -> " + StringField(string, 2, "::"))
 
@@ -313,32 +315,41 @@ Procedure downloadFiles(downloadAllFiles.i)
                 lines - 1
               EndIf
             EndIf
-          ElseIf HTTPProgress(httpArray(i)) = #PB_HTTP_Success
-            currentDownloads - 1
-            lines - 1
-
-            DownloadLog("DONE  " + strings(i))
-
-            FinishHTTP(httpArray(i))
-            httpArray(i) = 0
-          ElseIf HTTPProgress(httpArray(i)) = #PB_HTTP_Failed Or ElapsedMilliseconds() - startTime(i) > 30000
-            DownloadLog("FAIL  " + strings(i) + " retry=" + Str(retries(i)))
-
-            FinishHTTP(httpArray(i))
-
-            If retries(i) < allowedRetries
-              httpArray(i) = ReceiveHTTPFile(StringField(strings(i), 1, "::"), StringField(strings(i), 2, "::"), #PB_HTTP_Asynchronous)
-              retries(i) + 1
+          Else
+            currentSize = FileSize(StringField(strings(i), 2, "::"))
+            If currentSize <> lastSize(i)
+              lastSize(i) = currentSize
               startTime(i) = ElapsedMilliseconds()
-            Else
-              retries(i) = 0
-              httpArray(i) = 0
+            EndIf
 
-              DownloadLog("DEAD  " + strings(i))
-
-              failedDownloads + 1
+            If HTTPProgress(httpArray(i)) = #PB_HTTP_Success
               currentDownloads - 1
               lines - 1
+
+              DownloadLog("DONE  " + strings(i))
+
+              FinishHTTP(httpArray(i))
+              httpArray(i) = 0
+            ElseIf HTTPProgress(httpArray(i)) = #PB_HTTP_Failed Or ElapsedMilliseconds() - startTime(i) > 30000
+              DownloadLog("FAIL  " + strings(i) + " retry=" + Str(retries(i)))
+
+              FinishHTTP(httpArray(i))
+
+              If retries(i) < allowedRetries
+                httpArray(i) = ReceiveHTTPFile(StringField(strings(i), 1, "::"), StringField(strings(i), 2, "::"), #PB_HTTP_Asynchronous)
+                retries(i) + 1
+                startTime(i) = ElapsedMilliseconds()
+                lastSize(i) = -1
+              Else
+                retries(i) = 0
+                httpArray(i) = 0
+
+                DownloadLog("DEAD  " + strings(i))
+
+                failedDownloads + 1
+                currentDownloads - 1
+                lines - 1
+              EndIf
             EndIf
           EndIf
         Next
