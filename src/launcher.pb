@@ -53,8 +53,8 @@ Global.i useCustomJavaDefault = 0
 Global.s javaBinaryPathDefault = DEFAULT_JAVA
 Global.s wrapperDefault = ""
 
-Define.s launcherVersion = "1.1.20"
-Define.s launcherDeveloper = "Kron4ek"
+Define.s launcherVersion = "1.1.21"
+Define.s launcherDeveloper = "elza"
 
 Declare assetsToResources(assetsIndex.s)
 Declare findJava()
