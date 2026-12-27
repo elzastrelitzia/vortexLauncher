@@ -84,6 +84,14 @@ Procedure.s parseVersionsManifest(versionType.i = 0, getClientJarUrl.i = 0, clie
   SetGadgetState(versionsDownloadGadget, 0)
 EndProcedure
 
+Procedure.i RuleAllows(action.s, osName.s)
+  If action = "allow"
+    ProcedureReturn Bool(osName = "empty" Or osName = "linux")
+  EndIf
+
+  ProcedureReturn Bool(osName <> "empty" And osName <> "linux")
+EndProcedure
+
 Procedure.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesString.s = "")
   Protected.i jsonLibrariesArray, jsonArrayElement, jsonFile, fileSize, downloadListFile, zipFile
   Protected.i jsonArtifactsMember, jsonDownloadsMember, jsonUrlMember, jsonClassifiersMember, jsonNativesMember
@@ -110,7 +118,6 @@ Procedure.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesS
     For i = 0 To JSONArraySize(jsonLibrariesArray) - 1
       jsonArrayElement = GetJSONElement(jsonLibrariesArray, i)
       allowLib = 1
-      jsonRulesOsName = "empty"
       skipLib = 0
       url = ""
       fileSize = 0
@@ -119,20 +126,15 @@ Procedure.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesS
 
       If jsonRulesMember
         For k = 0 To JSONArraySize(jsonRulesMember) - 1
+          jsonRulesOsName = "empty"
           jsonRulesOsMember = GetJSONMember(GetJSONElement(jsonRulesMember, k), "os")
 
           If jsonRulesOsMember
             jsonRulesOsName = GetJSONString(GetJSONMember(jsonRulesOsMember, "name"))
           EndIf
 
-          If GetJSONString(GetJSONMember(GetJSONElement(jsonRulesMember, k), "action")) = "allow"
-            If jsonRulesOsName <> "empty" And jsonRulesOsName <> "linux"
-              allowLib = 0
-            EndIf
-          Else
-            If jsonRulesOsName = "empty" Or jsonRulesOsName = "linux"
-              allowLib = 0
-            EndIf
+          If Not RuleAllows(GetJSONString(GetJSONMember(GetJSONElement(jsonRulesMember, k), "action")), jsonRulesOsName)
+            allowLib = 0
           EndIf
         Next
       EndIf
@@ -258,6 +260,11 @@ Procedure DownloadLog(message.s)
   EndIf
 EndProcedure
 
+Procedure.s ReadDownloadLine(file.i, *pos.Integer)
+  *pos\i = Loc(file)
+  ProcedureReturn ReadString(file)
+EndProcedure
+
 Procedure downloadFiles(downloadAllFiles.i)
   Protected.i threads = downloadThreadsAmount
 
@@ -376,8 +383,7 @@ Procedure downloadFiles(downloadAllFiles.i)
       Wend
     Else
       While Eof(file) = 0
-        pos = Loc(file)
-        string = ReadString(file)
+        string = ReadDownloadLine(file, @pos)
 
         If string
           fileSize = FileSize(StringField(string, 2, "::"))
