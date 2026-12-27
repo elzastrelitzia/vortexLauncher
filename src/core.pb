@@ -266,7 +266,7 @@ Procedure downloadFiles(downloadAllFiles.i)
   Protected.i failedDownloads, linesTotal, lines, allowedRetries = 5
   Protected.i currentDownloads, lastLogTime
   Protected.s string
-  Protected.i file, fileSize, requiredSize, i
+  Protected.i file, fileSize, requiredSize, i, pos
   Protected.i retries
 
   DeleteFile(workingDirectory + SEPARATOR + "vlauncher_download.log")
@@ -356,11 +356,10 @@ Procedure downloadFiles(downloadAllFiles.i)
       Wend
     Else
       While Eof(file) = 0
+        pos = Loc(file)
         string = ReadString(file)
 
         If string
-          lines - 1
-
           fileSize = FileSize(StringField(string, 2, "::"))
           requiredSize = Val(StringField(string, 3, "::"))
 
@@ -369,10 +368,11 @@ Procedure downloadFiles(downloadAllFiles.i)
 
             If ReceiveHTTPFile(StringField(string, 1, "::"), StringField(string, 2, "::"))
               retries = 0
+              lines - 1
             Else
               If retries < allowedRetries
                 retries + 1
-                FileSeek(file, -1, #PB_Relative)
+                FileSeek(file, pos, #PB_Absolute)
 
                 Continue
               Else
@@ -381,6 +381,9 @@ Procedure downloadFiles(downloadAllFiles.i)
                 Break
               EndIf
             EndIf
+          Else
+            retries = 0
+            lines - 1
           EndIf
         EndIf
 
