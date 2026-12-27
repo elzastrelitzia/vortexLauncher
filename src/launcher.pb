@@ -642,6 +642,11 @@ If OpenWindow(0, #PB_Ignore, #PB_Ignore, windowWidth, windowHeight, "Vortex Mine
           asyncDownload = GetGadgetState(asyncDownloadGadget)
         Case downloadOkButton
           CloseWindow(progressWindow)
+          progressWindow = 0
+          downloadingClientTextGadget = 0
+          filesLeft = 0
+          progressBar = 0
+          downloadOkButton = 0
 
           If IsGadget(playButton) : DisableGadget(playButton, 0) : EndIf
           If IsGadget(downloadVersionButton) : DisableGadget(downloadVersionButton, 0) : EndIf
@@ -654,11 +659,20 @@ If OpenWindow(0, #PB_Ignore, #PB_Ignore, windowWidth, windowHeight, "Vortex Mine
         WritePreferenceInteger("RedownloadFiles", GetGadgetState(downloadAllFilesGadget))
 
         CloseWindow(1)
+        versionsDownloadGadget = 0
+        versionsTypeGadget = 0
+        downloadAllFilesGadget = 0
+        downloadVersionButton = 0
 
         DisableGadget(downloadButton, 0)
-      ElseIf EventWindow() = progressWindow
+      ElseIf progressWindow And EventWindow() = progressWindow
         If Not IsThread(downloadThread)
           CloseWindow(progressWindow)
+          progressWindow = 0
+          downloadingClientTextGadget = 0
+          filesLeft = 0
+          progressBar = 0
+          downloadOkButton = 0
 
           If IsGadget(playButton) : DisableGadget(playButton, 0) : EndIf
           If IsGadget(downloadVersionButton) : DisableGadget(downloadVersionButton, 0) : EndIf
@@ -667,6 +681,21 @@ If OpenWindow(0, #PB_Ignore, #PB_Ignore, windowWidth, windowHeight, "Vortex Mine
         EndIf
       ElseIf EventWindow() = 3
         CloseWindow(3)
+        argsTextGadget = 0
+        argsGadget = 0
+        wrapperTextGadget = 0
+        wrapperGadget = 0
+        javaBinaryPathTextGadget = 0
+        javaPathGadget = 0
+        downloadThreadsTextGadget = 0
+        downloadThreadsGadget = 0
+        asyncDownloadGadget = 0
+        downloadMissingLibrariesGadget = 0
+        saveLaunchStringGadget = 0
+        useCustomJavaGadget = 0
+        saveSettingsButton = 0
+        useCustomParamsGadget = 0
+        keepLauncherOpenGadget = 0
 
         DisableGadget(settingsButton, 0)
       EndIf
