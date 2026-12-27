@@ -34,7 +34,7 @@ Define.s uuid, jvmArguments, logConfId, logConfUrl, logConfArgument
 Define.i downloadMissingLibraries, jsonArgumentsMember, jsonArgumentsModernMember, jsonInheritsFromMember
 Define.i downloadMissingLibrariesGadget, downloadThreadsGadget, asyncDownloadGadget, saveSettingsButton, useCustomJavaGadget, useCustomParamsGadget, keepLauncherOpenGadget
 Define.i wrapperGadget
-Define.i wrapperTextGadget
+Define.i wrapperTextGadget, wrapperEnd, launchResult
 Define.s wrapperPath, wrapperArgs
 Define.i i
 
@@ -380,14 +380,29 @@ If OpenWindow(0, #PB_Ignore, #PB_Ignore, windowWidth, windowHeight, "Vortex Mine
 
                     wrapperCmd = Trim(ReadPreferenceString("LaunchWrapper", wrapperDefault))
                     If wrapperCmd <> ""
-                      wrapperPath = StringField(wrapperCmd, 1, " ")
-                      wrapperArgs = Mid(wrapperCmd, Len(wrapperPath) + 2)
-                      If Right(wrapperArgs, 2) <> "--"
+                      If Left(wrapperCmd, 1) = Chr(34)
+                        wrapperEnd = FindString(wrapperCmd, Chr(34), 2)
+                        If wrapperEnd
+                          wrapperPath = Mid(wrapperCmd, 2, wrapperEnd - 2)
+                          wrapperArgs = Trim(Mid(wrapperCmd, wrapperEnd + 1))
+                        Else
+                          wrapperPath = Mid(wrapperCmd, 2)
+                          wrapperArgs = ""
+                        EndIf
+                      Else
+                        wrapperPath = StringField(wrapperCmd, 1, " ")
+                        wrapperArgs = Trim(Mid(wrapperCmd, Len(wrapperPath) + 1))
+                      EndIf
+
+                      If wrapperArgs = ""
+                        wrapperArgs = "--"
+                      ElseIf Right(wrapperArgs, 2) <> "--"
                         wrapperArgs = wrapperArgs + " --"
                       EndIf
-                      RunProgram(wrapperPath, wrapperArgs + " " + Chr(34) + javaBinaryPath + Chr(34) + " " + fullLaunchString, workingDirectory)
+
+                      launchResult = RunProgram(wrapperPath, wrapperArgs + " " + Chr(34) + javaBinaryPath + Chr(34) + " " + fullLaunchString, workingDirectory)
                     Else
-                      RunProgram(javaBinaryPath, fullLaunchString, workingDirectory)
+                      launchResult = RunProgram(javaBinaryPath, fullLaunchString, workingDirectory)
                     EndIf
 
                     saveLaunchString = ReadPreferenceInteger("SaveLaunchString", saveLaunchStringDefault)
@@ -400,8 +415,16 @@ If OpenWindow(0, #PB_Ignore, #PB_Ignore, windowWidth, windowHeight, "Vortex Mine
                       CloseFile(launchStringFile)
                     EndIf
 
-                    If Not ReadPreferenceInteger("KeepLauncherOpen", keepLauncherOpenDefault)
-                      Break
+                    If launchResult
+                      If Not ReadPreferenceInteger("KeepLauncherOpen", keepLauncherOpenDefault)
+                        Break
+                      EndIf
+                    Else
+                      If wrapperCmd <> ""
+                        MessageRequester("Error", "Failed to start wrapper: " + wrapperPath)
+                      Else
+                        MessageRequester("Error", "Failed to start Java: " + javaBinaryPath)
+                      EndIf
                     EndIf
                 Else
                   MessageRequester("Error", "Client jar file is missing!")
@@ -545,7 +568,7 @@ If OpenWindow(0, #PB_Ignore, #PB_Ignore, windowWidth, windowHeight, "Vortex Mine
 
               wrapperTextGadget = TextGadget(#PB_Any, 10, 70, 90, 25, "Wrapper:")
               wrapperGadget = StringGadget(#PB_Any, 10, 94, 325, 30, ReadPreferenceString("LaunchWrapper", wrapperDefault))
-              GadgetToolTip(wrapperGadget, "Wrapper command (e.g. gamescope -W 1920 -H 1080 --)")
+              GadgetToolTip(wrapperGadget, "Wrapper command (e.g. gamescope -W 1920 -H 1080 --). Quote paths with spaces.")
 
               javaBinaryPathTextGadget = TextGadget(#PB_Any, 10, 128, 150, 25, "Custom Java path:")
               javaPathGadget = StringGadget(#PB_Any, 10, 152, 325, 30, ReadPreferenceString("JavaPath", javaBinaryPathDefault))
