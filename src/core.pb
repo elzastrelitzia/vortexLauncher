@@ -112,6 +112,8 @@ Procedure.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesS
       allowLib = 1
       jsonRulesOsName = "empty"
       skipLib = 0
+      url = ""
+      fileSize = 0
 
       jsonRulesMember = GetJSONMember(jsonArrayElement, "rules")
 
@@ -173,11 +175,16 @@ Procedure.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesS
 
               If jsonNativesMember
                 url = GetJSONString(GetJSONMember(jsonNativesMember, "url"))
-                fileSize = GetJSONInteger(GetJSONMember(jsonNativesMember, "size"))
 
-                libName + "-" + NATIVES_CLASSIFIER
+                If url <> ""
+                  fileSize = GetJSONInteger(GetJSONMember(jsonNativesMember, "size"))
+
+                  libName + "-" + NATIVES_CLASSIFIER
+                EndIf
               EndIf
-            ElseIf jsonArtifactsMember
+            EndIf
+
+            If url = "" And jsonArtifactsMember
               url = GetJSONString(GetJSONMember(jsonArtifactsMember, "url"))
               fileSize = GetJSONInteger(GetJSONMember(jsonArtifactsMember, "size"))
             EndIf
@@ -191,7 +198,9 @@ Procedure.s parseLibraries(clientVersion.s, prepareForDownload.i = 0, librariesS
             EndIf
           EndIf
 
-          WriteStringN(downloadListFile, url + "::" + "libraries/" + libName + ".jar" + "::" + fileSize)
+          If url <> ""
+            WriteStringN(downloadListFile, url + "::" + "libraries/" + libName + ".jar" + "::" + fileSize)
+          EndIf
         EndIf
 
         If Not GetJSONMember(jsonArrayElement, "natives")
